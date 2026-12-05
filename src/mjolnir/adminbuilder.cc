@@ -626,11 +626,18 @@ bool BuildAdminFromPBF(const boost::property_tree::ptree& pt,
   }
   LOG_INFO("Created Level index");
 
+  // Use the RTree-backed SpatiaLite index to restrict parent candidates before
+  // the exact geometry test. Keep the deepest containing parent.
   sql =
-      "UPDATE admins AS child SET parent_admin = (SELECT parent.rowid from admins"
-      " AS parent WHERE parent.admin_level < child.admin_level AND ST_Covers(parent.geom, child.geom) "
-      " ORDER BY parent.admin_level DESC LIMIT 1)"; // if multiple candidates, get the one with the
-                                                    // lowest admin_level
+      "UPDATE admins AS child SET parent_admin = ("
+      "SELECT parent.rowid FROM SpatialIndex "
+      "JOIN admins AS parent ON parent.rowid = SpatialIndex.ROWID "
+      "WHERE SpatialIndex.f_table_name = 'admins' "
+      "AND SpatialIndex.f_geometry_column = 'geom' "
+      "AND SpatialIndex.search_frame = child.geom "
+      "AND parent.admin_level < child.admin_level "
+      "AND ST_Covers(parent.geom, child.geom) "
+      "ORDER BY parent.admin_level DESC LIMIT 1)";
   ret = sqlite3_exec(db->get(), sql.c_str(), NULL, NULL, &err_msg);
   if (ret != SQLITE_OK) {
     LOG_ERROR("Error: " + std::string(err_msg));
