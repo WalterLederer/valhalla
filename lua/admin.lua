@@ -125,7 +125,7 @@ function ways_proc (kv, nokeys)
   return filter, kv, 0, 0
 end
 
-  --we save admins as 2(country) or 4(state/prov).  
+  -- Preserve OSM administrative levels: 2=country, 4=state, 6=district, 8=municipality.
 function rels_proc (kv, nokeys)
 
   if (kv["type"] == "boundary" and kv["default_language"] and
@@ -147,7 +147,7 @@ function rels_proc (kv, nokeys)
   end
 
   if (kv["type"] == "boundary" and (kv["boundary"] == "administrative" or kv["boundary"] == "territorial") and
-     (kv["admin_level"] == "2" or kv["admin_level"] == "3" or kv["admin_level"] == "4" or kv["admin_level"] == "6")) then
+     (kv["admin_level"] == "2" or kv["admin_level"] == "3" or kv["admin_level"] == "4" or kv["admin_level"] == "6" or kv["admin_level"] == "8")) then
 
      if (kv["admin_level"] == "3") then
         if (kv["name"] ~= "Guyane" and kv["name"] ~= "Guadeloupe" and  kv["name"] ~= "La Réunion" and
@@ -162,8 +162,8 @@ function rels_proc (kv, nokeys)
         end
      end
 
-     if kv["admin_level"] == "6" and kv["name"] ~= "District of Columbia" then
-       return 1, kv
+     if kv["admin_level"] == "6" and kv["name"] == "District of Columbia" then
+       kv["admin_level"] = "4"
      end
 
      if kv["admin_level"] == "2" then
@@ -184,10 +184,6 @@ function rels_proc (kv, nokeys)
          kv["name"] = "France"
          kv["iso_code"] = "FR"
        end
-     end
-
-     if kv["admin_level"] == "6" then
-       kv["admin_level"] = "4"
      end
 
      if kv["admin_level"] == "2" then
